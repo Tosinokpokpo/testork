@@ -1,0 +1,23 @@
+{
+  "name": "genial-college",
+  "version": "1.0.0",
+  "description": "Genial College Online Portal - Admin, Teachers, Students & Parents",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "libs/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w apps/web-portal\" \"npm run dev -w services/api\"",
+    "dev:web": "npm run dev -w apps/web-portal",
+    "dev:api": "npm run dev -w services/api",
+    "build": "npm run build -w apps/web-portal && npm run build -w services/api",
+    "db:push": "npm run db:push -w services/api",
+    "db:studio": "npm run db:studio -w services/api",
+    "db:migrate": "npm run db:migrate -w services/api"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

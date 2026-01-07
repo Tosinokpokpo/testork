@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+dist/
+build/
+.next/
+out/
+.DS_Store
+*.log
+.turbo/
+.vercel/
+prisma/migrations/
+db.sqlite

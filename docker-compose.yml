@@ -1,0 +1,85 @@
+version: '3.9'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: genial-postgres
+    environment:
+      POSTGRES_USER: genialuser
+      POSTGRES_PASSWORD: genialpass
+      POSTGRES_DB: genial_college
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - genial-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U genialuser -d genial_college"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: genial-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - genial-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # NestJS API
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    container_name: genial-api
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://genialuser:genialpass@postgres:5432/genial_college
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: your-secret-key-change-in-production
+      NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - genial-network
+    volumes:
+      - ./services/api/src:/app/src
+    command: npm run dev
+
+  # Next.js Frontend
+  web:
+    build:
+      context: .
+      dockerfile: apps/web-portal/Dockerfile
+    container_name: genial-web
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api
+    depends_on:
+      - api
+    networks:
+      - genial-network
+    volumes:
+      - ./apps/web-portal/src:/app/src
+    command: npm run dev
+
+networks:
+  genial-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
