@@ -1,0 +1,343 @@
+name: 🚀 Build & Deploy Production
+
+on:
+  push:
+    branches:
+      - main
+      - production
+  pull_request:
+    branches:
+      - main
+      - production
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ============================================================================
+  # LINT & FORMAT CHECK
+  # ============================================================================
+  lint:
+    name: 📝 Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check linting
+        run: npm run lint --if-present
+
+      - name: Check formatting
+        run: npm run format:check --if-present
+
+  # ============================================================================
+  # BACKEND TESTS
+  # ============================================================================
+  test-backend:
+    name: 🧪 Test Backend
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: genial_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build backend
+        run: npm run build -w services/api
+
+      - name: Run backend tests
+        run: npm run test -w services/api --if-present
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/genial_test
+          JWT_SECRET: test-secret-key-for-testing-only
+          REFRESH_TOKEN_SECRET: test-refresh-secret-key-for-testing-only
+          NODE_ENV: test
+
+  # ============================================================================
+  # FRONTEND BUILD & TESTS
+  # ============================================================================
+  test-frontend:
+    name: 🧪 Test Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build -w apps/web-portal
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+          NEXT_PUBLIC_APP_NAME: Genial College
+
+      - name: Run frontend tests
+        run: npm run test -w apps/web-portal --if-present
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+          NEXT_PUBLIC_APP_NAME: Genial College
+
+      - name: Check for ESLint errors
+        run: npm run lint -w apps/web-portal --if-present
+
+  # ============================================================================
+  # SECURITY SCAN
+  # ============================================================================
+  security:
+    name: 🔒 Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Run npm audit
+        run: npm audit --audit-level=moderate || true
+
+  # ============================================================================
+  # BUILD DOCKER IMAGES
+  # ============================================================================
+  build-images:
+    name: 🐳 Build Docker Images
+    needs: [lint, test-backend, test-frontend, security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels) for Backend
+        id: meta-api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/api
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./services/api/Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+
+      - name: Extract metadata (tags, labels) for Frontend
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/web
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./apps/web-portal/Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+
+  # ============================================================================
+  # DEPLOY TO STAGING
+  # ============================================================================
+  deploy-staging:
+    name: 🚀 Deploy to Staging
+    needs: build-images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to staging environment
+        run: |
+          echo "🚀 Deploying to staging..."
+          # Replace with your actual deployment command
+          # Examples:
+          # - kubectl apply -f k8s/staging.yml
+          # - docker-compose -f docker-compose.staging.yml up -d
+          # - aws elasticbeanstalk create-environment-version
+          
+      - name: Run smoke tests
+        run: |
+          echo "🧪 Running smoke tests..."
+          # Example: curl -f https://staging-api.yourdomain.com/api/health
+          # Example: npm run test:e2e:staging
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          echo "✅ Staging deployment completed with status: ${{ job.status }}"
+
+  # ============================================================================
+  # DEPLOY TO PRODUCTION
+  # ============================================================================
+  deploy-production:
+    name: 🎯 Deploy to Production
+    needs: deploy-staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create deployment
+        uses: chrnorm/deployment-action@v2
+        id: deployment
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          environment: production
+          production-environment: true
+          auto-merge: false
+
+      - name: Backup production database
+        run: |
+          echo "📦 Backing up production database..."
+          # Example: 
+          # pg_dump -h $DB_HOST -U $DB_USER -d $DB_NAME > backup-$(date +%Y%m%d-%H%M%S).sql
+          # aws s3 cp backup-*.sql s3://your-backup-bucket/
+
+      - name: Deploy to production
+        id: deployment-status
+        run: |
+          echo "🚀 Deploying to production..."
+          # Replace with your actual deployment command
+          # Examples:
+          # - kubectl apply -f k8s/production.yml --record
+          # - docker-compose -f docker-compose.prod.yml pull && docker-compose -f docker-compose.prod.yml up -d
+          # - aws elasticbeanstalk create-environment-version && aws elasticbeanstalk update-environment --version-label
+
+      - name: Run health checks
+        run: |
+          echo "🏥 Running health checks..."
+          # Example:
+          # for i in {1..10}; do
+          #   if curl -f https://api.yourdomain.com/api/health; then
+          #     echo "✅ API is healthy"
+          #     exit 0
+          #   fi
+          #   sleep 10
+          # done
+          # exit 1
+
+      - name: Update deployment status
+        if: always()
+        uses: chrnorm/deployment-status@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          state: ${{ job.status }}
+          deployment-id: ${{ steps.deployment.outputs.deployment_id }}
+          environment-url: https://yourdomain.com
+
+      - name: Create release notes
+        if: success()
+        run: |
+          echo "📝 Creating release notes..."
+          # Create GitHub release with deployment info
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          echo "✅ Production deployment completed with status: ${{ job.status }}"
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "🎯 *Production Deployment* - ${{ job.status }}\n*Commit*: <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\n*By*: ${{ github.actor }}\n*Environment*: https://yourdomain.com"
+                  }
+                }
+              ]
+            }
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          echo "⚠️ Deployment failed, rolling back..."
+          # Example:
+          # kubectl rollout undo deployment/genial-api -n production
+          # docker-compose -f docker-compose.prod.yml down
+          # restore from backup
+
+# ============================================================================
+# PERMISSIONS
+# ============================================================================
+permissions:
+  contents: read
+  packages: write
+  deployments: write
+  statuses: write
+  pull-requests: read

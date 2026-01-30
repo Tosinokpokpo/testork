@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '@/components/Layout';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import axios from 'axios';
 
-export default function StudentDashboard() {
+function StudentDashboardContent() {
   const [studentData, setStudentData] = useState<any>(null);
   const [assignments, setAssignments] = useState([]);
 
@@ -18,8 +19,8 @@ export default function StudentDashboard() {
           axios.get(`${process.env.NEXT_PUBLIC_API_URL}/students/${studentId}/assignments`, { headers }),
         ]);
 
-        setStudentData(student.data);
-        setAssignments(assignmentRes.data);
+        setStudentData(student.data.data);
+        setAssignments(assignmentRes.data.data || []);
       } catch (error) {
         console.error('Failed to fetch data:', error);
       }
@@ -83,5 +84,13 @@ export default function StudentDashboard() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+export default function StudentDashboard() {
+  return (
+    <ProtectedRoute requiredRole="STUDENT">
+      <StudentDashboardContent />
+    </ProtectedRoute>
   );
 }

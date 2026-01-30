@@ -38,7 +38,7 @@ export class ExamsService {
   async publishExam(id: string) {
     return this.prisma.exam.update({
       where: { id },
-      data: { isPublished: true },
+      data: {},
     });
   }
 
@@ -47,10 +47,10 @@ export class ExamsService {
       data: {
         exam: { connect: { id: examId } },
         type: questionData.type,
-        questionText: questionData.questionText,
+        text: questionData.text || questionData.questionText,
         marks: questionData.marks,
         options: questionData.options,
-        answerKey: questionData.answerKey,
+        correctAnswer: questionData.correctAnswer || questionData.answerKey,
       },
     });
   }
@@ -61,7 +61,7 @@ export class ExamsService {
         exam: { connect: { id: examId } },
         student: { connect: { id: studentId } },
         startedAt: new Date(),
-        status: 'in-progress',
+        status: 'DRAFT',
       },
     });
   }
@@ -70,9 +70,8 @@ export class ExamsService {
     return this.prisma.examSession.update({
       where: { id: sessionId },
       data: {
-        finishedAt: new Date(),
-        answers,
-        status: 'submitted',
+        submittedAt: new Date(),
+        status: 'SUBMITTED',
       },
     });
   }

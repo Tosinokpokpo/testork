@@ -23,6 +23,10 @@ export class StudentsService {
       where: { id: studentId },
     });
 
+    if (!student) {
+      return [];
+    }
+
     return this.prisma.timetableSlot.findMany({
       where: { classId: student.classId },
       include: { subject: true, teacher: { include: { user: true } } },
@@ -34,8 +38,12 @@ export class StudentsService {
       where: { id: studentId },
     });
 
+    if (!student) {
+      return [];
+    }
+
     return this.prisma.assignment.findMany({
-      where: { classId: student.classId, isPublished: true },
+      where: { classId: student.classId },
       include: { submissions: { where: { studentId } }, subject: true },
     });
   }

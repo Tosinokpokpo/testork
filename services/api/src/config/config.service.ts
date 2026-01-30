@@ -5,14 +5,36 @@ dotenv.config();
 
 @Injectable()
 export class ConfigService {
+  private readonly requiredEnvVars = [
+    'DATABASE_URL',
+    'JWT_SECRET',
+    'REFRESH_TOKEN_SECRET',
+    'NODE_ENV',
+  ];
+
+  constructor() {
+    this.validateEnvironment();
+  }
+
+  private validateEnvironment(): void {
+    const missing = this.requiredEnvVars.filter((key) => !process.env[key]);
+
+    if (missing.length > 0) {
+      throw new Error(
+        `❌ Missing required environment variables: ${missing.join(', ')}\n` +
+        `Please check your .env file.`,
+      );
+    }
+  }
+
   get(key: string): string {
-    return process.env[key];
+    return process.env[key] || '';
   }
 
   getOrThrow(key: string): string {
     const value = process.env[key];
     if (!value) {
-      throw new Error(`Missing environment variable: ${key}`);
+      throw new Error(`Missing required environment variable: ${key}`);
     }
     return value;
   }
@@ -43,5 +65,9 @@ export class ConfigService {
 
   isProduction(): boolean {
     return this.get('NODE_ENV') === 'production';
+  }
+
+  getDatabaseUrl(): string {
+    return this.getOrThrow('DATABASE_URL');
   }
 }

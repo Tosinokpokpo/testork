@@ -7,11 +7,10 @@ export class GradesService {
 
   async recordGrade(data: any) {
     const totalMark = ((data.continuousAssessment || 0) * 0.4) + ((data.examMark || 0) * 0.6);
-    const gradePoint = this.calculateGradePoint(totalMark);
 
     return this.prisma.grade.upsert({
       where: { studentId_subjectId_term_year: { studentId: data.studentId, subjectId: data.subjectId, term: data.term, year: data.year } },
-      update: { continuousAssessment: data.continuousAssessment, examMark: data.examMark, totalMark, gradePoint },
+      update: { continuousAssessment: data.continuousAssessment, examMark: data.examMark, totalMark },
       create: {
         student: { connect: { id: data.studentId } },
         subject: { connect: { id: data.subjectId } },
@@ -21,7 +20,6 @@ export class GradesService {
         continuousAssessment: data.continuousAssessment,
         examMark: data.examMark,
         totalMark,
-        gradePoint,
       },
     });
   }

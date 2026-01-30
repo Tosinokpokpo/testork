@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '@/components/Layout';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import axios from 'axios';
 
-export default function ParentDashboard() {
+function ParentDashboardContent() {
   const [children, setChildren] = useState([]);
 
   useEffect(() => {
@@ -13,7 +14,7 @@ export default function ParentDashboard() {
 
         // Fetch parent's children
         // const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/parents/me/children`, { headers });
-        // setChildren(res.data);
+        // setChildren(res.data.data || []);
       } catch (error) {
         console.error('Failed to fetch children:', error);
       }
@@ -80,5 +81,13 @@ export default function ParentDashboard() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+export default function ParentDashboard() {
+  return (
+    <ProtectedRoute requiredRole="PARENT">
+      <ParentDashboardContent />
+    </ProtectedRoute>
   );
 }

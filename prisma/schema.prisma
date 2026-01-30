@@ -1,5 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// This is your Prisma schema file, compatible with Prisma v7
 
 generator client {
   provider = "prisma-client-js"
@@ -72,16 +71,12 @@ model User {
   role          Role     @relation(fields: [roleId], references: [id])
   roleId        String
 
-  // Polymorphic relations
   studentProfile    Student?
   teacherProfile    Teacher?
   parentProfile     Parent?
   staffProfile      Staff?
 
-  // Tokens and sessions
   refreshTokens RefreshToken[]
-  
-  // Notifications
   notifications Notification[]
 
   @@index([roleId])
@@ -126,14 +121,13 @@ model Student {
 
   parents       Parent[] @relation("StudentParents")
   
-  // Academic
   assignments   AssignmentSubmission[]
   examSessions  ExamSession[]
   quizSessions  QuizSession[]
   attendance    Attendance[]
   reportCards   ReportCard[]
   grades        Grade[]
-  
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -158,7 +152,7 @@ model Teacher {
   quizzes       Quiz[]
   timetableSlots TimetableSlot[]
   liveSessions  LiveSession[]
-  gradeGiven    Grade[]
+  grades        Grade[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -196,7 +190,7 @@ model Class {
   id            String   @id @default(cuid())
   name          String
   year          Int
-  section       String   // e.g., "A", "B"
+  section       String
   capacity      Int?
   classTutor    Teacher? @relation(fields: [classTutorId], references: [id])
   classTutorId  String?
@@ -236,32 +230,6 @@ model Subject {
   updatedAt     DateTime @updatedAt
 }
 
-// ============= TIMETABLE ENTITIES =============
-
-model TimetableSlot {
-  id            String   @id @default(cuid())
-  class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
-  classId       String
-  
-  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  subjectId     String
-  
-  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  teacherId     String
-
-  dayOfWeek     Int      // 0=Mon, 1=Tue, ... 4=Fri
-  startTime     DateTime
-  endTime       DateTime
-  room          String?
-
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([classId])
-  @@index([subjectId])
-  @@index([teacherId])
-}
-
 // ============= ASSIGNMENT ENTITIES =============
 
 model Assignment {
@@ -269,19 +237,17 @@ model Assignment {
   title         String
   description   String?
   instructions  String?
+  dueDate       DateTime
+  attachments   String?  // JSON array of file URLs
 
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   classId       String
-  
+
   subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   subjectId     String
-  
-  teacher       Teacher  @relation(fields: [teacherId], references: [id])
-  teacherId     String
 
-  attachments   String[] // URLs
-  dueDate       DateTime
-  isPublished   Boolean  @default(false)
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId     String
 
   submissions   AssignmentSubmission[]
 
@@ -295,25 +261,23 @@ model Assignment {
 
 model AssignmentSubmission {
   id            String   @id @default(cuid())
-  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  assignmentId  String
+  fileUrl       String
+  feedback      String?
+  grade         Float?
+  submittedAt   DateTime @default(now())
+  status        SubmissionStatus @default(DRAFT)
 
   student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   studentId     String
 
-  fileUrl       String
-  submittedAt   DateTime @default(now())
-  status        SubmissionStatus @default(SUBMITTED)
-  
-  grade         Float?
-  feedback      String?
-  gradedAt      DateTime?
+  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assignmentId  String
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([assignmentId, studentId])
   @@index([studentId])
+  @@index([assignmentId])
 }
 
 // ============= EXAM ENTITIES =============
@@ -323,22 +287,21 @@ model Exam {
   title         String
   description   String?
   type          ExamType
-  duration      Int      // minutes
-  totalMarks    Int      @default(100)
+  duration      Int      // in minutes
+  totalMarks    Int?
+  passingMarks  Int?
 
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   classId       String
-  
+
   subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   subjectId     String
-  
-  teacher       Teacher  @relation(fields: [teacherId], references: [id])
+
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   teacherId     String
 
   startDateTime DateTime
   endDateTime   DateTime
-  isPublished   Boolean  @default(false)
-  shuffleQuestions Boolean @default(true)
 
   questions     Question[]
   sessions      ExamSession[]
@@ -353,19 +316,17 @@ model Exam {
 
 model Question {
   id            String   @id @default(cuid())
+  text          String
+  type          QuestionType
+  marks         Int?
+  options       Json?    // For MCQ: {a: "", b: "", c: "", d: ""}
+  correctAnswer String?
+  explanation   String?
+
   exam          Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
   examId        String
 
-  type          QuestionType
-  questionText  String
-  marks         Int      @default(1)
-  imageUrl      String?
-
-  // MCQ options as JSON: [{ id: "a", text: "Option A", correct: true }]
-  options       Json?
-  answerKey     String?  // For short/essay: model answer
-  
-  orderInExam   Int?
+  answers       QuestionAnswer[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -375,28 +336,44 @@ model Question {
 
 model ExamSession {
   id            String   @id @default(cuid())
-  exam          Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
-  examId        String
+  startedAt     DateTime @default(now())
+  submittedAt   DateTime?
+  score         Float?
+  status        SubmissionStatus @default(DRAFT)
 
   student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   studentId     String
 
-  startedAt     DateTime
-  finishedAt    DateTime?
-  lastHeartbeat DateTime? // For proctoring
-  
-  status        String   @default("in-progress") // in-progress, submitted, graded
-  score         Float?
-  
-  // Answers stored as JSON: { questionId: "answer or selected option id" }
-  answers       Json     @default("{}")
-  flaggedQuestions String[] // Array of question IDs flagged for review
-  
+  exam          Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  examId        String
+
+  answers       QuestionAnswer[]
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([examId, studentId])
   @@index([studentId])
+  @@index([examId])
+}
+
+model QuestionAnswer {
+  id            String   @id @default(cuid())
+  selectedOption String?
+  textAnswer    String?
+  isCorrect     Boolean?
+  marksObtained Float?
+
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId    String
+
+  examSession   ExamSession @relation(fields: [examSessionId], references: [id], onDelete: Cascade)
+  examSessionId String
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([questionId])
+  @@index([examSessionId])
 }
 
 // ============= QUIZ ENTITIES =============
@@ -405,22 +382,18 @@ model Quiz {
   id            String   @id @default(cuid())
   title         String
   description   String?
-  duration      Int      // minutes
-  totalMarks    Int      @default(20)
-  passMarks     Int      @default(10)
+  duration      Int      // in minutes
+  totalMarks    Int?
+  passingMarks  Int?
 
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   classId       String
-  
+
   subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   subjectId     String
-  
-  teacher       Teacher  @relation(fields: [teacherId], references: [id])
-  teacherId     String
 
-  startDateTime DateTime
-  endDateTime   DateTime
-  isPublished   Boolean  @default(false)
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId     String
 
   quizQuestions QuizQuestion[]
   sessions      QuizSession[]
@@ -430,21 +403,19 @@ model Quiz {
 
   @@index([classId])
   @@index([subjectId])
+  @@index([teacherId])
 }
 
 model QuizQuestion {
   id            String   @id @default(cuid())
-  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  quizId        String
-
+  text          String
   type          QuestionType
-  questionText  String
-  marks         Int      @default(1)
-  
+  marks         Int?
   options       Json?
   correctAnswer String?
-  
-  orderInQuiz   Int?
+
+  quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId        String
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -454,101 +425,122 @@ model QuizQuestion {
 
 model QuizSession {
   id            String   @id @default(cuid())
+  startedAt     DateTime @default(now())
+  submittedAt   DateTime?
+  score         Float?
+  status        SubmissionStatus @default(DRAFT)
+
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId     String
+
   quiz          Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   quizId        String
 
-  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  studentId     String
-
-  startedAt     DateTime
-  finishedAt    DateTime?
-  score         Float?
-  
-  answers       Json     @default("{}")
-  
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([quizId, studentId])
   @@index([studentId])
-}
-
-// ============= GRADING ENTITIES =============
-
-model Grade {
-  id            String   @id @default(cuid())
-  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  studentId     String
-
-  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  subjectId     String
-
-  teacher       Teacher  @relation(fields: [teacherId], references: [id])
-  teacherId     String
-
-  term          Int      // 1, 2, 3
-  year          Int
-
-  continuousAssessment Float? // CA out of 10
-  examMark      Float?   // out of 100
-  totalMark     Float?
-  gradePoint    String?  // A, B, C, D, E, F
-  remarks       String?
-
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@unique([studentId, subjectId, term, year])
-  @@index([studentId])
-  @@index([subjectId])
-}
-
-model ReportCard {
-  id            String   @id @default(cuid())
-  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  studentId     String
-
-  term          Int      // 1, 2, 3
-  year          Int
-  
-  subjects      Json     // Array of { subjectId, grade, marks, gradePoint }
-  totalMarks    Float?
-  average       Float?
-  rank          String?  // Class position
-  
-  classComment  String?
-  principalComment String?
-  
-  isPublished   Boolean  @default(false)
-  publishedAt   DateTime?
-
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@unique([studentId, term, year])
-  @@index([studentId])
+  @@index([quizId])
 }
 
 // ============= ATTENDANCE ENTITIES =============
 
 model Attendance {
   id            String   @id @default(cuid())
+  date          DateTime
+  status        AttendanceStatus
+  remarks       String?
+
   student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   studentId     String
 
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   classId       String
 
-  date          DateTime
-  status        AttendanceStatus @default(PRESENT)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([studentId])
+  @@index([classId])
+  @@unique([studentId, classId, date])
+}
+
+// ============= GRADE ENTITIES =============
+
+model Grade {
+  id            String   @id @default(cuid())
+  continuousAssessment Float?
+  examMark      Float?
+  totalMark     Float?
+  term          Int      // 1, 2, or 3
+  year          Int
   remarks       String?
+
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId     String
+
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subjectId     String
+
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId     String
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([studentId, classId, date])
   @@index([studentId])
+  @@index([subjectId])
+  @@index([teacherId])
+  @@unique([studentId, subjectId, term, year])
+}
+
+// ============= REPORT CARD ENTITIES =============
+
+model ReportCard {
+  id            String   @id @default(cuid())
+  term          Int      // 1, 2, or 3
+  year          Int
+  totalMarks    Float?
+  percentage    Float?
+  grade         String?
+  remarks       String?
+  classTutor    String?
+  publishedDate DateTime?
+
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId     String
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([studentId])
+  @@unique([studentId, term, year])
+}
+
+// ============= TIMETABLE ENTITIES =============
+
+model TimetableSlot {
+  id            String   @id @default(cuid())
+  dayOfWeek     Int      // 0 = Monday, 6 = Sunday
+  startTime     String   // HH:MM format
+  endTime       String   // HH:MM format
+  room          String?
+
+  class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId       String
+
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subjectId     String
+
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId     String
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
   @@index([classId])
+  @@index([subjectId])
+  @@index([teacherId])
 }
 
 // ============= LIVE SESSION ENTITIES =============
@@ -557,68 +549,55 @@ model LiveSession {
   id            String   @id @default(cuid())
   title         String
   description   String?
-  
-  teacher       Teacher  @relation(fields: [teacherId], references: [id])
-  teacherId     String
+  meetingLink   String?
+  startDateTime DateTime
+  endDateTime   DateTime?
+  status        LiveSessionStatus @default(SCHEDULED)
+  recordingUrl  String?
 
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   classId       String
 
-  scheduledStart DateTime
-  scheduledEnd   DateTime
-  actualStart    DateTime?
-  actualEnd      DateTime?
-  
-  status        LiveSessionStatus @default(SCHEDULED)
-  
-  meetingLink   String?  // Jitsi, Zoom, or custom
-  recordingLink String?
-  
-  sessionKey    String?  // JWT token for join
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId     String
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@index([teacherId])
   @@index([classId])
+  @@index([teacherId])
 }
 
-// ============= NOTIFICATIONS & MESSAGING =============
+// ============= NOTIFICATION ENTITIES =============
 
 model Notification {
   id            String   @id @default(cuid())
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId        String
-
-  type          String   // assignment-due, exam-scheduled, grade-published, etc.
   title         String
   message       String
-  dataJson      Json?    // metadata
-  
+  type          String   // e.g., "ASSIGNMENT", "GRADE", "ATTENDANCE"
   isRead        Boolean  @default(false)
-  readAt        DateTime?
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([userId])
-  @@index([isRead])
 }
+
+// ============= MESSAGE ENTITIES =============
 
 model Message {
   id            String   @id @default(cuid())
-  sender        Parent   @relation(fields: [senderId], references: [id], onDelete: Cascade)
-  senderId      String
-
-  subject       String?
-  body          String
-  
+  content       String
   isRead        Boolean  @default(false)
-  readAt        DateTime?
+
+  parent        Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  parentId      String
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@index([senderId])
-  @@index([isRead])
+  @@index([parentId])
 }

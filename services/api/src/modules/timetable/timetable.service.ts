@@ -20,8 +20,8 @@ export class TimetableService {
         subject: { connect: { id: data.subjectId } },
         teacher: { connect: { id: data.teacherId } },
         dayOfWeek: data.dayOfWeek,
-        startTime: new Date(data.startTime),
-        endTime: new Date(data.endTime),
+        startTime: data.startTime, // HH:MM format string
+        endTime: data.endTime, // HH:MM format string
         room: data.room,
       },
     });

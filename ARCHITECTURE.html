@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genial College - Architecture Overview</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 10px 20px;
+            background: #d4edda;
+            color: #155724;
+            border-radius: 10px;
+            margin-bottom: 40px;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .architecture {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .layer {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 30px;
+            color: white;
+            position: relative;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .layer.frontend {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .layer.backend {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .layer.database {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .layer-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .layer-details {
+            font-size: 0.95em;
+            opacity: 0.95;
+            line-height: 1.6;
+        }
+        
+        .arrow {
+            text-align: center;
+            font-size: 1.5em;
+            color: #667eea;
+            margin: -15px 0;
+        }
+        
+        .connection-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-top: 40px;
+        }
+        
+        .detail-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .detail-box.frontend {
+            border-left-color: #667eea;
+        }
+        
+        .detail-box.api {
+            border-left-color: #f5576c;
+        }
+        
+        .detail-box.database {
+            border-left-color: #4facfe;
+        }
+        
+        .detail-box h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .detail-box p {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        
+        .detail-box code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+        
+        .urls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .url-box {
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .url-box strong {
+            display: block;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .url-box a {
+            color: #667eea;
+            text-decoration: none;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+        
+        .url-box a:hover {
+            text-decoration: underline;
+        }
+        
+        .commands {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 40px;
+        }
+        
+        .commands h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .command-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .command {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #333;
+            overflow-x: auto;
+        }
+        
+        .footer {
+            text-align: center;
+            color: #999;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        
+        .checklist {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 40px;
+        }
+        
+        .checklist h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            color: #666;
+        }
+        
+        .checklist-item:before {
+            content: "☐";
+            margin-right: 10px;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+        
+        @media (max-width: 768px) {
+            .connection-details {
+                grid-template-columns: 1fr;
+            }
+            
+            .command-group {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Genial College</h1>
+        <p class="subtitle">Architecture & Connections Overview</p>
+        
+        <div class="status">
+            ✅ <strong>All Systems Configured and Ready</strong><br>
+            Frontend ↔ Backend ↔ Database connections are properly configured
+        </div>
+        
+        <div class="architecture">
+            <div class="layer frontend">
+                <div class="layer-title">🌐 FRONTEND (Next.js)</div>
+                <div class="layer-details">
+                    <strong>Port:</strong> 3000<br>
+                    <strong>Framework:</strong> Next.js 14 + React 18<br>
+                    <strong>Styling:</strong> Tailwind CSS<br>
+                    <strong>State:</strong> Zustand<br>
+                    <strong>HTTP Client:</strong> Axios (auto JWT injection)
+                </div>
+            </div>
+            
+            <div class="arrow">
+                ⬇️ REST API over HTTP ⬇️<br>
+                <small style="font-size: 0.8em;">http://localhost:3001/api</small>
+            </div>
+            
+            <div class="layer backend">
+                <div class="layer-title">⚙️ BACKEND API (NestJS)</div>
+                <div class="layer-details">
+                    <strong>Port:</strong> 3001<br>
+                    <strong>Framework:</strong> NestJS (Express)<br>
+                    <strong>Language:</strong> TypeScript<br>
+                    <strong>Authentication:</strong> JWT Tokens<br>
+                    <strong>CORS Origin:</strong> http://localhost:3000
+                </div>
+            </div>
+            
+            <div class="arrow">
+                ⬇️ SQL Queries via Prisma ORM ⬇️<br>
+                <small style="font-size: 0.8em;">PostgreSQL Connection String</small>
+            </div>
+            
+            <div class="layer database">
+                <div class="layer-title">🗄️ DATABASE (PostgreSQL)</div>
+                <div class="layer-details">
+                    <strong>Port:</strong> 5432<br>
+                    <strong>Database:</strong> genial_college<br>
+                    <strong>User:</strong> genialuser<br>
+                    <strong>ORM:</strong> Prisma<br>
+                    <strong>Schema:</strong> Fully defined with migrations
+                </div>
+            </div>
+        </div>
+        
+        <div class="connection-details">
+            <div class="detail-box frontend">
+                <h3>Frontend Configuration</h3>
+                <p><code>NEXT_PUBLIC_API_URL</code></p>
+                <p style="margin-top: 10px; font-size: 1.1em;">http://localhost:3001/api</p>
+                <p style="margin-top: 15px; font-size: 0.85em;">Location: <code>.env</code></p>
+            </div>
+            
+            <div class="detail-box api">
+                <h3>Backend Configuration</h3>
+                <p><code>API_PORT</code> = 3001</p>
+                <p><code>CORS_ORIGIN</code> = http://localhost:3000</p>
+                <p style="margin-top: 15px; font-size: 0.85em;">Location: <code>services/api/src/main.ts</code></p>
+            </div>
+            
+            <div class="detail-box database">
+                <h3>Database Configuration</h3>
+                <p><code>DATABASE_URL</code></p>
+                <p style="margin-top: 10px; font-size: 0.9em; word-break: break-all;">postgresql://genialuser:genialpass@localhost:5432/genial_college</p>
+                <p style="margin-top: 15px; font-size: 0.85em;">Location: <code>.env</code></p>
+            </div>
+        </div>
+        
+        <div class="urls">
+            <div class="url-box">
+                <strong>Frontend URL</strong>
+                <a href="http://localhost:3000" target="_blank">http://localhost:3000</a>
+            </div>
+            <div class="url-box">
+                <strong>Backend API</strong>
+                <a href="http://localhost:3001" target="_blank">http://localhost:3001</a>
+            </div>
+            <div class="url-box">
+                <strong>Prisma Studio</strong>
+                <a href="http://localhost:5555" target="_blank">http://localhost:5555</a>
+                <p style="font-size: 0.85em; color: #999; margin-top: 5px;">(run: npm run db:studio)</p>
+            </div>
+            <div class="url-box">
+                <strong>API Docs</strong>
+                <p style="font-size: 0.9em; color: #999;">http://localhost:3001/api</p>
+            </div>
+        </div>
+        
+        <div class="commands">
+            <h3>🚀 Quick Start Commands</h3>
+            <div class="command-group">
+                <div class="command">npm install</div>
+                <div class="command">npm run db:push</div>
+                <div class="command">npm run dev</div>
+                <div class="command">npm run dev:api</div>
+                <div class="command">npm run dev:web</div>
+                <div class="command">npm run db:studio</div>
+            </div>
+        </div>
+        
+        <div class="checklist">
+            <h3>✅ Setup Checklist</h3>
+            <div class="checklist-item">PostgreSQL installed and running</div>
+            <div class="checklist-item">Database 'genial_college' created</div>
+            <div class="checklist-item">User 'genialuser' created with password</div>
+            <div class="checklist-item">.env file configured with DATABASE_URL</div>
+            <div class="checklist-item">npm install completed</div>
+            <div class="checklist-item">npm run db:push completed</div>
+            <div class="checklist-item">npm run dev started successfully</div>
+            <div class="checklist-item">Frontend loads at http://localhost:3000</div>
+            <div class="checklist-item">Backend responds at http://localhost:3001</div>
+        </div>
+        
+        <div class="footer">
+            <p><strong>Genial College v1.0</strong> | Multi-Role Learning Management System</p>
+            <p>For detailed setup instructions, see: SETUP_GUIDE.md | POSTGRESQL_SETUP.md | CONFIG_REFERENCE.md</p>
+            <p style="margin-top: 10px;">Last Updated: January 20, 2026</p>
+        </div>
+    </div>
+</body>
+</html>

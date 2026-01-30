@@ -2,6 +2,35 @@
 
 An comprehensive online learning platform for Nigerian schools featuring admin, teacher, student, and parent portals with exams, assignments, timetable, and live classes.
 
+## ⚡ Quick Start
+
+### 🚀 First Time Setup? Start Here!
+
+**For Windows Users:**
+```powershell
+# Run the automated setup script
+powershell -ExecutionPolicy Bypass -File setup.ps1
+```
+
+**Manual Setup:**
+1. [PostgreSQL Setup Guide](./POSTGRESQL_SETUP.md) - Install and configure database
+2. [Full Setup Guide](./SETUP_GUIDE.md) - Complete step-by-step instructions
+3. [Configuration Reference](./CONFIG_REFERENCE.md) - All configuration details
+
+**Quick Commands:**
+```bash
+npm install                # Install dependencies
+npm run db:push           # Create database tables
+npm run dev               # Start frontend & backend
+```
+
+**Access Your Application:**
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:3001
+- Prisma Studio: http://localhost:5555 (run `npm run db:studio`)
+
+---
+
 ## 🚀 Features
 
 - **Multi-Role Portal System**: Admin, Teachers, Students, Parents

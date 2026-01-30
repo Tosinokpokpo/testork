@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, Query } from '@nestjs/common';
 import { ReportCardsService } from './report-cards.service';
 
 @Controller('api/report-cards')
@@ -8,12 +8,13 @@ export class ReportCardsController {
   @Get('student/:studentId')
   async getReportCard(
     @Param('studentId') studentId: string,
-    @Body() body: any,
+    @Query('term') term: string,
+    @Query('year') year: string,
   ) {
     return this.reportCardsService.getStudentReportCard(
       studentId,
-      body.term,
-      body.year,
+      parseInt(term),
+      parseInt(year),
     );
   }
 

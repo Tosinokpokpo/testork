@@ -12,8 +12,8 @@ export class LiveClassesService {
         description: data.description,
         teacher: { connect: { id: data.teacherId } },
         class: { connect: { id: data.classId } },
-        scheduledStart: new Date(data.scheduledStart),
-        scheduledEnd: new Date(data.scheduledEnd),
+        startDateTime: new Date(data.startDateTime),
+        endDateTime: data.endDateTime ? new Date(data.endDateTime) : null,
         meetingLink: data.meetingLink,
         status: 'SCHEDULED',
       },
@@ -23,14 +23,14 @@ export class LiveClassesService {
   async startLiveSession(sessionId: string) {
     return this.prisma.liveSession.update({
       where: { id: sessionId },
-      data: { status: 'ACTIVE', actualStart: new Date() },
+      data: { status: 'ACTIVE' },
     });
   }
 
   async endLiveSession(sessionId: string, recordingLink?: string) {
     return this.prisma.liveSession.update({
       where: { id: sessionId },
-      data: { status: 'COMPLETED', actualEnd: new Date(), recordingLink },
+      data: { status: 'COMPLETED', endDateTime: new Date(), recordingUrl: recordingLink },
     });
   }
 
@@ -38,7 +38,7 @@ export class LiveClassesService {
     return this.prisma.liveSession.findMany({
       where: { classId, status: { in: ['SCHEDULED', 'ACTIVE'] } },
       include: { teacher: { include: { user: true } } },
-      orderBy: { scheduledStart: 'asc' },
+      orderBy: { startDateTime: 'asc' },
     });
   }
 }

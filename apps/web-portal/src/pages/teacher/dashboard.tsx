@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '@/components/Layout';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import axios from 'axios';
 
-export default function TeacherDashboard() {
+function TeacherDashboardContent() {
   const [classes, setClasses] = useState([]);
   const [exams, setExams] = useState([]);
 
@@ -17,8 +18,8 @@ export default function TeacherDashboard() {
           axios.get(`${process.env.NEXT_PUBLIC_API_URL}/exams`, { headers }),
         ]);
 
-        setClasses(classRes.data);
-        setExams(examRes.data);
+        setClasses(classRes.data.data || []);
+        setExams(examRes.data.data || []);
       } catch (error) {
         console.error('Failed to fetch data:', error);
       }
@@ -68,5 +69,13 @@ export default function TeacherDashboard() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+export default function TeacherDashboard() {
+  return (
+    <ProtectedRoute requiredRole="TEACHER">
+      <TeacherDashboardContent />
+    </ProtectedRoute>
   );
 }

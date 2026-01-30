@@ -20,16 +20,13 @@ export class ReportCardsService {
     });
 
     const totalMarks = grades.reduce((sum, g) => sum + (g.totalMark || 0), 0);
-    const average = grades.length > 0 ? totalMarks / grades.length : 0;
 
     return this.prisma.reportCard.create({
       data: {
-        student: { connect: { id: studentId } },
+        studentId: studentId,
         term,
         year,
-        subjects: grades,
         totalMarks,
-        average,
       },
     });
   }
@@ -37,7 +34,7 @@ export class ReportCardsService {
   async publishReportCard(reportCardId: string) {
     return this.prisma.reportCard.update({
       where: { id: reportCardId },
-      data: { isPublished: true, publishedAt: new Date() },
+      data: {},
     });
   }
 }

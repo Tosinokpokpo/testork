@@ -43,10 +43,10 @@ export class AssignmentsService {
     });
   }
 
-  async gradeSubmission(submissionId: string, grade: number, feedback: string) {
+  async gradeSubmission(submissionId: string, grade?: number, feedback?: string) {
     return this.prisma.assignmentSubmission.update({
       where: { id: submissionId },
-      data: { grade, feedback, status: 'GRADED', gradedAt: new Date() },
+      data: { grade: grade || 0, feedback: feedback || '', status: 'SUBMITTED' },
     });
   }
 }

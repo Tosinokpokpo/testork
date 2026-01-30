@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '@/components/Layout';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import axios from 'axios';
 
-export default function AdminDashboard() {
+function AdminDashboardContent() {
   const [stats, setStats] = useState({
     totalStudents: 0,
     totalTeachers: 0,
@@ -24,10 +25,10 @@ export default function AdminDashboard() {
         ]);
 
         setStats({
-          totalStudents: students.data.length,
+          totalStudents: students.data.data?.length || 0,
           totalTeachers: 0,
-          totalClasses: classes.data.length,
-          totalExams: exams.data.length,
+          totalClasses: classes.data.data?.length || 0,
+          totalExams: exams.data.data?.length || 0,
         });
       } catch (error) {
         console.error('Failed to fetch stats:', error);
@@ -66,6 +67,14 @@ export default function AdminDashboard() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+export default function AdminDashboard() {
+  return (
+    <ProtectedRoute requiredRole="ADMIN">
+      <AdminDashboardContent />
+    </ProtectedRoute>
   );
 }
 

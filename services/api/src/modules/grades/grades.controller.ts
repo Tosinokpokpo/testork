@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { GradesService } from './grades.service';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
 @Controller('api/grades')
+@UseGuards(JwtAuthGuard)
 export class GradesController {
   constructor(private gradesService: GradesService) {}
 
